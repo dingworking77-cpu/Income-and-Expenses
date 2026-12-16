@@ -20,6 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <script>
+    document.documentElement.classList.remove('dark');
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -255,19 +256,19 @@
       </div>
 
       <!-- การ์ดกราฟเต็มพื้นที่ -->
-      <div class="bg-white dark:bg-slate-900 rounded-3xl p-3 sm:p-5 shadow-xs border border-slate-100 dark:border-slate-800 flex-1 flex flex-col min-h-[54vh] transition-colors">
-        <div class="flex items-center justify-between gap-2 mb-3 shrink-0">
-          <div>
-            <h3 id="chart-view-title" class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">กราฟรายเดือน</h3>
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-2.5 sm:p-5 shadow-xs border border-slate-100 dark:border-slate-800 flex-1 flex flex-col min-h-[46vh] sm:min-h-[54vh] transition-colors">
+        <div class="flex items-center justify-between gap-2 mb-2.5 sm:mb-3 shrink-0">
+          <div class="min-w-0">
+            <h3 id="chart-view-title" class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 truncate">กราฟรายเดือน</h3>
             <p id="chart-view-subtitle" class="text-[11px] sm:text-xs text-slate-400">เปรียบเทียบรายรับ รายจ่าย และยอดคงเหลือ</p>
           </div>
-          <select id="month-view-select" onchange="handleMonthViewChange()" class="bg-[#e51c23]/10 text-[#e51c23] border border-[#e51c23]/20 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-semibold focus:outline-none focus:border-[#e51c23] transition cursor-pointer">
+          <select id="month-view-select" onchange="handleMonthViewChange()" class="bg-[#e51c23]/10 text-[#e51c23] border border-[#e51c23]/20 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold focus:outline-none focus:border-[#e51c23] transition cursor-pointer shrink-0">
             <option value="ALL">ทุกเดือน</option>
           </select>
-          <span id="chart-mode-badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#e51c23]/10 text-[#e51c23]">รายปี</span>
+          <span id="chart-mode-badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#e51c23]/10 text-[#e51c23] shrink-0">รายปี</span>
         </div>
 
-        <div class="relative w-full flex-1 min-h-[300px] overflow-visible">
+        <div class="relative w-full h-[250px] sm:h-auto sm:flex-1 sm:min-h-[300px] overflow-hidden">
           <canvas id="finance-chart-canvas"></canvas>
         </div>
 
@@ -515,6 +516,7 @@
     let currentViewMode = 'day'; // เริ่มต้นที่ 'day' แสดงหน้าแบบในรูป
     let currentTypeFilter = 'ALL'; // 'ALL' | 'income' | 'expense'
     let monthBreakdownType = null; // null | 'income' | 'expense' สำหรับหน้าเดือน
+    let expandedBreakdownCategory = null; // เก็บชื่อหมวดหมู่ที่กำลังเปิดดูวันที่ในหน้าเดือน
     let selectedDayKey = 'ALL'; // คีย์วันที่เลือกในหน้าวัน (เช่น '2026-12-16' หรือ 'ALL')
     let selectedMonthKey = 'ALL'; // คีย์เดือนที่เลือกในหน้าเดือน (เช่น '2026-12' หรือ 'ALL')
     let currentEntryType = null; // ยังไม่เลือกจนกว่าจะกดรับหรือจ่าย
@@ -544,6 +546,7 @@
 
     // เริ่มต้นการทำงานเมื่อโหลดหน้าเว็บเสร็จ
     window.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.classList.remove('dark');
       applyTheme(false); // เปิดแสดงผลครั้งแรกเป็นโหมดสว่างเสมอ
       selectViewMode('day');
       setDefaultDate();
@@ -811,6 +814,7 @@
     function toggleCardFilter(type) {
       if (currentViewMode === 'month') {
         monthBreakdownType = (monthBreakdownType === type) ? null : type;
+        expandedBreakdownCategory = null;
         updateCardFilterVisuals();
         renderMonthCategoryBreakdown();
         return;
@@ -1221,7 +1225,14 @@
     function handleMonthViewChange() {
       const selectEl = document.getElementById('month-view-select');
       selectedMonthKey = selectEl ? selectEl.value : 'ALL';
+      expandedBreakdownCategory = null;
       renderChartView();
+    }
+
+    function toggleBreakdownCategoryDates(encodedCategory) {
+      const categoryName = decodeURIComponent(encodedCategory);
+      expandedBreakdownCategory = (expandedBreakdownCategory === categoryName) ? null : categoryName;
+      renderMonthCategoryBreakdown();
     }
 
     function getFilteredMonthTransactions() {
@@ -1252,9 +1263,10 @@
       let grandTotal = 0;
       txs.forEach((t) => {
         const key = t.note || 'อื่นๆ';
-        if (!grouped[key]) grouped[key] = { note: key, total: 0, count: 0 };
+        if (!grouped[key]) grouped[key] = { note: key, total: 0, count: 0, entries: [] };
         grouped[key].total += t.amount;
         grouped[key].count += 1;
+        grouped[key].entries.push(t);
         grandTotal += t.amount;
       });
 
@@ -1266,18 +1278,56 @@
 
       listEl.innerHTML = items.map((item) => {
         const pct = grandTotal > 0 ? Math.round((item.total / grandTotal) * 100) : 0;
-        return `
-          <div class="bg-slate-50 dark:bg-slate-800/80 rounded-2xl p-3 border border-slate-100 dark:border-slate-700/60">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <div>
-                <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(item.note)}</p>
-                <p class="text-[11px] text-slate-400">${item.count} ครั้ง · ${pct}% ของทั้งหมด</p>
+        const isExpanded = expandedBreakdownCategory === item.note;
+        const sortedEntries = [...item.entries].sort((a, b) => b.timestamp - a.timestamp);
+        const datesSummary = Array.from(new Set(sortedEntries.map((e) => formatThaiDate(e.date)))).join(', ');
+
+        const datesDetailHtml = isExpanded
+          ? `
+            <div class="mt-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
+              <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <i class="fa-regular fa-calendar-check mr-1"></i>วันที่ทำรายการ: ${escapeHtml(datesSummary)}
+              </p>
+              <div class="space-y-1.5 pt-1">
+                ${sortedEntries.map((entry) => {
+                  const slipBtn = entry.imageUrl
+                    ? `<button type="button" onclick="event.stopPropagation(); openSlipModal('${escapeAttr(entry.imageUrl)}', '${escapeAttr(entry.note)}', '${escapeAttr(formatThaiDate(entry.date))}')" class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 transition"><i class="fa-solid fa-image mr-0.5"></i>สลิป</button>`
+                    : '';
+                  return `
+                    <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-100 dark:border-slate-700/50 text-xs">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2 h-2 rounded-full ${barClass} shrink-0"></span>
+                        <span class="font-medium text-slate-700 dark:text-slate-200 truncate">${formatThaiDate(entry.date)}</span>
+                        ${slipBtn}
+                      </div>
+                      <span class="font-bold ${textClass} shrink-0">${sign}฿${formatNumber(entry.amount)}</span>
+                    </div>
+                  `;
+                }).join('')}
               </div>
-              <p class="text-sm sm:text-base font-bold ${textClass}">${sign}฿${formatNumber(item.total)}</p>
+            </div>
+          `
+          : '';
+
+        return `
+          <div role="button" tabindex="0"
+               onclick="toggleBreakdownCategoryDates('${encodeURIComponent(item.note)}')"
+               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleBreakdownCategoryDates('${encodeURIComponent(item.note)}')}"
+               class="bg-slate-50 hover:bg-slate-100/80 dark:bg-slate-800/80 dark:hover:bg-slate-800 rounded-2xl p-3 border ${isExpanded ? 'border-indigo-300 dark:border-indigo-700' : 'border-slate-100 dark:border-slate-700/60'} transition cursor-pointer select-none">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <p class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(item.note)}</p>
+                  <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px] text-slate-400"></i>
+                </div>
+                <p class="text-[11px] text-slate-400">${item.count} ครั้ง · ${pct}% ของทั้งหมด · กดดูวันที่</p>
+              </div>
+              <p class="text-sm sm:text-base font-bold ${textClass} shrink-0">${sign}฿${formatNumber(item.total)}</p>
             </div>
             <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
               <div class="h-full ${barClass} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
             </div>
+            ${datesDetailHtml}
           </div>
         `;
       }).join('');
@@ -1359,6 +1409,7 @@
 
       const tickColor = isDarkMode ? '#94a3b8' : '#64748b';
       const gridColor = isDarkMode ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.18)';
+      const isCompactScreen = typeof window !== 'undefined' && window.innerWidth < 640;
 
       financeChartInstance = new Chart(canvas.getContext('2d'), {
         type: 'bar',
@@ -1370,20 +1421,28 @@
               data: incomeData,
               backgroundColor: '#10b981',
               borderRadius: 10,
-              maxBarThickness: 120
+              maxBarThickness: 96
             },
             {
               label: 'รายจ่าย',
               data: expenseData,
               backgroundColor: '#e51c23',
               borderRadius: 10,
-              maxBarThickness: 120
+              maxBarThickness: 96
             }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          layout: {
+            padding: {
+              left: 4,
+              right: 8,
+              top: 6,
+              bottom: 0
+            }
+          },
           plugins: {
             legend: {
               position: 'top',
@@ -1391,7 +1450,7 @@
                 usePointStyle: true,
                 pointStyle: 'circle',
                 color: tickColor,
-                font: { family: 'Prompt', size: 12 }
+                font: { family: 'Prompt', size: 11 }
               }
             },
             tooltip: {
@@ -1403,19 +1462,30 @@
           scales: {
             x: {
               grid: { display: false },
-              ticks: { color: tickColor, font: { family: 'Prompt', size: 11 } }
+              ticks: {
+                color: tickColor,
+                maxRotation: 0,
+                autoSkip: true,
+                font: { family: 'Prompt', size: 10 }
+              }
             },
             y: {
               beginAtZero: true,
+              position: 'left',
               grid: { color: gridColor },
+              afterFit: (axis) => {
+                // บังคับให้แกน Y มีความกว้างขั้นต่ำพอดีกับเลขแกน Y และไม่กินพื้นที่จนเบียดกราฟบนมือถือ
+                axis.width = Math.min(Math.max(axis.width, 46), 78);
+              },
               ticks: {
                 color: tickColor,
                 padding: 4,
+                maxTicksLimit: 6,
                 font: { family: 'Prompt', size: 10 },
                 callback: (v) => {
                   const num = Number(v || 0);
                   if (num >= 1000000) return `฿${(num / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
-                  if (num >= 10000) return `฿${Math.round(num / 1000)}k`;
+                  if (num >= 1000) return `฿${(num / 1000).toFixed(num % 1000 === 0 ? 0 : 1)}k`;
                   return `฿${formatNumber(num)}`;
                 }
               }
