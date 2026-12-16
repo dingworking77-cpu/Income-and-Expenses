@@ -866,16 +866,27 @@
       ).trim();
 
       const dateStr = parseDateToISO(item.date ?? item.Date ?? item.timestamp ?? item.Timestamp ?? item['วันที่'] ?? item['วันเดือนปี']);
-      const imageUrl = String(item.imageUrl ?? item.slipUrl ?? item.image ?? item.url ?? item['สลิป'] ?? item['รูปภาพ'] ?? '').trim();
+      const imageUrl = String(
+        (type === 'income' ? item.incomeImg : item.expenseImg) ||
+        item.incomeImg ||
+        item.expenseImg ||
+        item.imageUrl ||
+        item.slipUrl ||
+        item.image ||
+        item.url ||
+        item['สลิป'] ||
+        item['รูปภาพ'] ||
+        ''
+      ).trim();
 
       return {
-        id: item.id || `tx-${idx}-${Date.now()}`,
+        id: item.id || (item.rowNumber ? `row-${item.rowNumber}` : `tx-${idx}-${Date.now()}`),
         rowNumber: item.rowNumber || null,
         type,
         amount,
         note,
         date: dateStr,
-        timestamp: new Date(dateStr + 'T12:00:00').getTime() || Date.now(),
+        timestamp: (new Date(dateStr + 'T12:00:00').getTime() || Date.now()) + (Number(item.rowNumber) || (10000 - idx)),
         imageUrl
       };
     }
@@ -937,6 +948,7 @@
       if (currentViewMode === 'day') {
         currentTypeFilter = (currentTypeFilter === type) ? 'ALL' : type;
         updateCardFilterVisuals();
+        populateDaySelectOptions();
         renderDayView();
       }
     }
@@ -987,7 +999,9 @@
       const countByDate = {};
       allTransactions.forEach((t) => {
         if (t.date && t.date.startsWith(currentMonthPrefix)) {
-          countByDate[t.date] = (countByDate[t.date] || 0) + 1;
+          if (currentTypeFilter === 'ALL' || t.type === currentTypeFilter) {
+            countByDate[t.date] = (countByDate[t.date] || 0) + 1;
+          }
         }
       });
 
@@ -1394,15 +1408,11 @@
         const pct = grandTotal > 0 ? Math.round((item.total / grandTotal) * 100) : 0;
         const isExpanded = expandedBreakdownCategory === item.note;
         const sortedEntries = [...item.entries].sort((a, b) => b.timestamp - a.timestamp);
-        const datesSummary = Array.from(new Set(sortedEntries.map((e) => formatThaiDate(e.date)))).join(', ');
 
         const datesDetailHtml = isExpanded
           ? `
             <div class="mt-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
-              <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                <i class="fa-regular fa-calendar-check mr-1"></i>วันที่ทำรายการ: ${escapeHtml(datesSummary)}
-              </p>
-              <div class="space-y-1.5 pt-1">
+              <div class="space-y-1.5">
                 ${sortedEntries.map((entry) => {
                   const slipBtn = entry.imageUrl
                     ? `<button type="button" onclick="event.stopPropagation(); openSlipModal('${escapeAttr(entry.imageUrl)}', '${escapeAttr(entry.note)}', '${escapeAttr(formatThaiDate(entry.date))}')" class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 transition"><i class="fa-solid fa-image mr-0.5"></i>สลิป</button>`
@@ -1564,7 +1574,7 @@
                 usePointStyle: true,
                 pointStyle: 'circle',
                 color: tickColor,
-                font: { family: 'Prompt', size: 11 }
+                font: { family: 'Prompt', size: isCompactScreen ? 10 : 11 }
               }
             },
             tooltip: {
@@ -1580,7 +1590,7 @@
                 color: tickColor,
                 maxRotation: 0,
                 autoSkip: true,
-                font: { family: 'Prompt', size: 10 }
+                font: { family: 'Prompt', size: isCompactScreen ? 9 : 10 }
               }
             },
             y: {
@@ -1589,17 +1599,21 @@
               grid: { color: gridColor },
               afterFit: (axis) => {
                 // บังคับให้แกน Y มีความกว้างขั้นต่ำพอดีกับเลขแกน Y และไม่กินพื้นที่จนเบียดกราฟบนมือถือ
-                axis.width = Math.min(Math.max(axis.width, 46), 78);
+                axis.width = Math.min(Math.max(axis.width, isCompactScreen ? 42 : 46), isCompactScreen ? 64 : 78);
               },
               ticks: {
                 color: tickColor,
                 padding: 4,
                 maxTicksLimit: 6,
-                font: { family: 'Prompt', size: 10 },
+                font: { family: 'Prompt', size: isCompactScreen ? 9 : 10 },
                 callback: (v) => {
                   const num = Number(v || 0);
-                  if (num >= 1000000) return `฿${(num / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
-                  if (num >= 1000) return `฿${(num / 1000).toFixed(num % 1000 === 0 ? 0 : 1)}k`;
+                  if (Math.abs(num) >= 1000000) {
+                    return `฿${(num / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+                  }
+                  if (Math.abs(num) >= 1000) {
+                    return `฿${(num / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+                  }
                   return `฿${formatNumber(num)}`;
                 }
               }
@@ -1609,7 +1623,6 @@
       });
     }
 
-    // ==================== ฟอร์มบันทึกรายการใหม่ ====================
     function openEntryModal() {
       resetEntryForm();
       const modal = document.getElementById('entry-modal');
@@ -1810,6 +1823,9 @@
 
     function clearSelectedImage() {
       compressedImageData = null;
+      if (editingOriginalTransaction) {
+        editingOriginalTransaction.imageUrl = '';
+      }
       const input = document.getElementById('input-image');
       if (input) input.value = '';
       const trigger = document.getElementById('upload-trigger');
@@ -1842,9 +1858,15 @@
       }
 
       const submitBtn = document.getElementById('submit-btn');
+      if (submitBtn.disabled) return; // ป้องกันการกดปุ่มบันทึกซ้ำซ้อน
+
       const submitText = document.getElementById('submit-text');
       const submitIcon = document.getElementById('submit-icon');
       const isEditing = editingTransactionId !== null;
+      const keptImageUrl = (!compressedImageData && isEditing && editingOriginalTransaction)
+        ? (editingOriginalTransaction.imageUrl || '')
+        : '';
+
       submitBtn.disabled = true;
       submitText.textContent = isEditing ? 'กำลังบันทึกการแก้ไข...' : 'กำลังบันทึก...';
       submitIcon.className = 'fa-solid fa-spinner fa-spin';
@@ -1859,12 +1881,14 @@
           type: editingOriginalTransaction.type,
           amount: editingOriginalTransaction.amount,
           note: editingOriginalTransaction.note,
-          date: editingOriginalTransaction.date
+          date: editingOriginalTransaction.date,
+          imageUrl: editingOriginalTransaction.imageUrl || ''
         } : null,
         type: currentEntryType,
         amount,
         note,
         date: dateVal,
+        existingImageUrl: keptImageUrl,
         imageBase64: compressedImageData ? compressedImageData.base64 : '',
         imageName: compressedImageData ? compressedImageData.fileName : '',
         imageMimeType: compressedImageData ? compressedImageData.mimeType : ''
@@ -1884,8 +1908,8 @@
           amount,
           note,
           date: dateVal,
-          timestamp: new Date(dateVal + 'T12:00:00').getTime(),
-          imageUrl: ''
+          timestamp: new Date(dateVal + 'T12:00:00').getTime() + 99999,
+          imageUrl: keptImageUrl
         };
 
         if (isEditing) {
