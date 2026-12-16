@@ -76,10 +76,80 @@
     .animate-slide-in-left {
       animation: slideInLeft 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+    /* สไตล์ Header ย่อขนาดอัตโนมัติเมื่อเลื่อนหน้าจอลง */
+    #main-header {
+      transition: padding 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.25s ease;
+    }
+    #main-header.header-compact {
+      padding-top: 0.45rem;
+      padding-bottom: 0.5rem;
+      padding-left: 0.85rem;
+      padding-right: 0.85rem;
+      border-bottom-left-radius: 1rem;
+      border-bottom-right-radius: 1rem;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      column-gap: 0.5rem;
+      row-gap: 0.35rem;
+    }
+    #main-header.header-compact #header-top-row {
+      margin-bottom: 0;
+    }
+    #main-header.header-compact #header-top-row h1,
+    #main-header.header-compact #refresh-btn {
+      display: none;
+    }
+    #main-header.header-compact #sidebar-toggle-btn {
+      width: 1.85rem;
+      height: 1.85rem;
+      border-radius: 0.55rem;
+    }
+    #main-header.header-compact #net-balance-box {
+      margin-bottom: 0;
+      display: flex;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 0.35rem;
+    }
+    #main-header.header-compact #net-balance-label {
+      margin-bottom: 0;
+      font-size: 0.68rem;
+    }
+    #main-header.header-compact #total-balance {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+    #main-header.header-compact #header-cards-grid {
+      grid-column: 1 / -1;
+      gap: 0.4rem;
+    }
+    #main-header.header-compact #card-filter-income,
+    #main-header.header-compact #card-filter-expense {
+      padding: 0.3rem 0.55rem;
+      border-radius: 0.75rem;
+      gap: 0.4rem;
+    }
+    #main-header.header-compact #card-filter-income > div:first-child,
+    #main-header.header-compact #card-filter-expense > div:first-child {
+      width: 1.35rem;
+      height: 1.35rem;
+      border-radius: 0.4rem;
+      font-size: 0.65rem;
+    }
+    #main-header.header-compact #card-filter-income p:first-child,
+    #main-header.header-compact #card-filter-expense p:first-child {
+      display: none;
+    }
+    #main-header.header-compact #total-income,
+    #main-header.header-compact #total-expense {
+      font-size: 0.8rem;
+      line-height: 1.1;
+    }
   </style>
 </head>
 <body class="min-h-screen w-full flex justify-center items-stretch">
-  <div class="w-full bg-slate-50 dark:bg-slate-950 min-h-screen flex flex-col relative overflow-x-hidden transition-colors duration-200">
+  <div class="w-full bg-slate-50 dark:bg-slate-950 min-h-screen flex flex-col relative transition-colors duration-200">
 
     <!-- ==================== SIDEBAR DRAWER ==================== -->
     <div id="sidebar-drawer" class="fixed inset-0 z-50 hidden">
@@ -143,9 +213,9 @@
     </div>
 
     <!-- ==================== HEADER & DASHBOARD ==================== -->
-    <header style="background: linear-gradient(35deg, #ff0826 0%, #c81b56 42%, #7d2984 74%, #3c3496 100%);" class="text-white pt-6 pb-8 px-5 rounded-b-[2rem] shadow-lg relative z-10 shrink-0">
+    <header id="main-header" style="background: linear-gradient(35deg, #ff0826 0%, #c81b56 42%, #7d2984 74%, #3c3496 100%);" class="sticky top-0 text-white pt-6 pb-8 px-5 rounded-b-[2rem] shadow-lg z-30 shrink-0">
       <!-- แถบบนสุด: ปุ่ม Sidebar + ชื่อแอป + ตัวกรองช่วงเวลา + ปุ่มรีเฟรช -->
-      <div class="flex items-center justify-between mb-5">
+      <div id="header-top-row" class="flex items-center justify-between mb-5 transition-all duration-200">
         <div class="flex items-center gap-2.5">
           <button type="button" id="sidebar-toggle-btn" onclick="openSidebar()" title="เปิดเมนู Sidebar" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 border border-indigo-300/30 flex items-center justify-center text-white transition cursor-pointer">
             <i class="fa-solid fa-bars text-base"></i>
@@ -164,16 +234,16 @@
       </div>
 
       <!-- ยอดคงเหลือสุทธิ -->
-      <div id="net-balance-box" class="text-center mb-5">
-        <p class="text-xs text-white/85 font-light mb-1">ยอดคงเหลือสุทธิ</p>
+      <div id="net-balance-box" class="text-center mb-5 transition-all duration-200">
+        <p id="net-balance-label" class="text-xs text-white/85 font-light mb-1">ยอดคงเหลือสุทธิ</p>
         <div class="flex items-baseline justify-center gap-1.5">
           <span class="text-lg font-normal text-white/85">฿</span>
-          <h2 id="total-balance" class="text-3xl sm:text-4xl font-bold tracking-tight text-white">0</h2>
+          <h2 id="total-balance" class="text-3xl sm:text-4xl font-bold tracking-tight text-white transition-all duration-200">0</h2>
         </div>
       </div>
 
       <!-- การ์ดย่อย รายรับ vs รายจ่าย -->
-      <div class="grid grid-cols-2 gap-3">
+      <div id="header-cards-grid" class="grid grid-cols-2 gap-3 transition-all duration-200">
         <!-- ปุ่มกรองรายรับ -->
         <button type="button" id="card-filter-income" onclick="toggleCardFilter('income')" class="text-left bg-slate-950/35 hover:bg-slate-950/45 active:scale-[0.98] backdrop-blur-md border border-white/15 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer">
           <div class="w-9 h-9 rounded-xl bg-emerald-500/25 text-emerald-300 flex items-center justify-center shrink-0">
@@ -199,7 +269,7 @@
     </header>
 
     <!-- ==================== TRANSACTION LIST SECTION ==================== -->
-    <main id="day-view-main" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-5 pb-28">
+    <main id="day-view-main" class="flex-1 px-4 pt-5 pb-28">
       <!-- แสดงหัวข้อรายการ และปุ่มเลือกวันที่ -->
       <div class="flex items-center justify-between gap-2 mb-3.5">
         <div class="flex items-center gap-2">
@@ -550,8 +620,39 @@
       applyTheme(true); // เปิดแสดงผลครั้งแรกเป็นโหมดมืดเสมอ
       selectViewMode('day');
       setDefaultDate();
+      setupStickyCompactHeader();
       fetchTransactions(false);
     });
+
+    // ย่อส่วนหัวให้กะทัดรัดเมื่อเลื่อนหน้าจอลง และขยายกลับเมื่อเลื่อนขึ้นด้านบนสุด
+    function setupStickyCompactHeader() {
+      const headerEl = document.getElementById('main-header');
+      const dayMain = document.getElementById('day-view-main');
+      const chartMain = document.getElementById('chart-view-main');
+      if (!headerEl) return;
+
+      let isCompact = false;
+      const updateHeaderCompactState = () => {
+        const scrollTop = Math.max(
+          window.scrollY || 0,
+          document.documentElement.scrollTop || 0,
+          dayMain ? dayMain.scrollTop : 0,
+          chartMain ? chartMain.scrollTop : 0
+        );
+
+        if (!isCompact && scrollTop > 40) {
+          isCompact = true;
+          headerEl.classList.add('header-compact');
+        } else if (isCompact && scrollTop < 12) {
+          isCompact = false;
+          headerEl.classList.remove('header-compact');
+        }
+      };
+
+      window.addEventListener('scroll', updateHeaderCompactState, { passive: true });
+      if (dayMain) dayMain.addEventListener('scroll', updateHeaderCompactState, { passive: true });
+      if (chartMain) chartMain.addEventListener('scroll', updateHeaderCompactState, { passive: true });
+    }
 
     // จัดการโหมดสว่าง / โหมดมืด
     function toggleTheme() {
