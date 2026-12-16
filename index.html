@@ -1031,7 +1031,7 @@
       }
     }
 
-    // ตัวเลือกวันที่ในหน้า วัน (แสดงครบทุกวันของเดือนปัจจุบัน พร้อมระบุจำนวนรายการของแต่ละวัน)
+    // ตัวเลือกวันที่ในหน้า วัน (แสดงเฉพาะวันที่มีรายการอยู่จริง)
     function populateDaySelectOptions() {
       const selectEl = document.getElementById('day-view-select');
       if (!selectEl) return;
@@ -1039,11 +1039,8 @@
       const todayISO = getTodayISO();
       const [yearStr, monthStr] = todayISO.split('-');
       const currentMonthPrefix = `${yearStr}-${monthStr}`;
-      const year = parseInt(yearStr, 10);
-      const month = parseInt(monthStr, 10);
-      const daysInMonth = new Date(year, month, 0).getDate();
 
-      // นับจำนวนรายการในแต่ละวันของเดือนปัจจุบัน
+      // นับจำนวนรายการในแต่ละวันของเดือนปัจจุบันตามตัวกรองประเภทปัจจุบัน
       const countByDate = {};
       allTransactions.forEach((t) => {
         if (t.date && t.date.startsWith(currentMonthPrefix)) {
@@ -1053,22 +1050,20 @@
         }
       });
 
-      const allDaysInCurrentMonth = [];
-      for (let d = daysInMonth; d >= 1; d--) {
-        const dayPadded = String(d).padStart(2, '0');
-        allDaysInCurrentMonth.push(`${yearStr}-${monthStr}-${dayPadded}`);
-      }
+      const activeDaysInCurrentMonth = Object.keys(countByDate)
+        .filter((ymd) => countByDate[ymd] > 0)
+        .sort()
+        .reverse();
 
       const prevVal = selectedDayKey;
 
       selectEl.innerHTML = `<option value="ALL">ทุกวัน</option>` +
-        allDaysInCurrentMonth.map((ymd) => {
+        activeDaysInCurrentMonth.map((ymd) => {
           const cnt = countByDate[ymd] || 0;
-          const suffix = cnt > 0 ? ` (${cnt} รายการ)` : '';
-          return `<option value="${ymd}">${formatThaiDate(ymd)}${suffix}</option>`;
+          return `<option value="${ymd}">${formatThaiDate(ymd)} (${cnt} รายการ)</option>`;
         }).join('');
 
-      if (prevVal === 'ALL' || allDaysInCurrentMonth.includes(prevVal)) {
+      if (prevVal === 'ALL' || activeDaysInCurrentMonth.includes(prevVal)) {
         selectEl.value = prevVal;
       } else {
         selectedDayKey = 'ALL';
