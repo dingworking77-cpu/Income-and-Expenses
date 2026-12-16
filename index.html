@@ -255,7 +255,7 @@
       </div>
 
       <!-- การ์ดกราฟเต็มพื้นที่ -->
-      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 shadow-xs border border-slate-100 dark:border-slate-800 flex-1 flex flex-col min-h-[54vh] transition-colors">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-3 sm:p-5 shadow-xs border border-slate-100 dark:border-slate-800 flex-1 flex flex-col min-h-[54vh] transition-colors">
         <div class="flex items-center justify-between gap-2 mb-3 shrink-0">
           <div>
             <h3 id="chart-view-title" class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">กราฟรายเดือน</h3>
@@ -267,7 +267,7 @@
           <span id="chart-mode-badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#e51c23]/10 text-[#e51c23]">รายปี</span>
         </div>
 
-        <div class="relative w-full flex-1 min-h-[300px]">
+        <div class="relative w-full flex-1 min-h-[300px] overflow-visible">
           <canvas id="finance-chart-canvas"></canvas>
         </div>
 
@@ -338,24 +338,24 @@
 
           <!-- 3. หมายเหตุ (เด้งขึ้นมาต่อหลังจากกรอกจำนวนเงิน และบังคับเลือก) -->
           <div id="step-note-section" class="hidden space-y-3.5 animate-slide-up">
-            <div>
+            <div id="note-box" class="bg-rose-50/60 dark:bg-rose-950/30 border-2 border-rose-200 dark:border-rose-900 rounded-2xl p-4 sm:p-5 transition-colors">
               <label for="select-note-category" class="block text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 mb-1.5">3. หมายเหตุ <span class="text-rose-500">*</span></label>
-              <select id="select-note-category" onchange="handleNoteCategoryChange()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm sm:text-base text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-800 transition">
+              <select id="select-note-category" onchange="handleNoteCategoryChange()" class="w-full bg-white/80 dark:bg-slate-900/70 border-2 border-rose-200/80 dark:border-rose-800/70 rounded-2xl px-4 py-3 text-sm sm:text-base font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-rose-400 transition">
                 <option value="">-- เลือกหมายเหตุ --</option>
               </select>
             </div>
 
             <!-- ช่องระบุหมายเหตุเพิ่มเติมเมื่อเลือก "อื่นๆ (ระบุ)" หรือ "ผ่อน (ระบุ)" (บังคับกรอก) -->
-            <div id="other-note-box" class="hidden">
+            <div id="other-note-box" class="hidden bg-rose-50/60 dark:bg-rose-950/30 border-2 border-rose-200 dark:border-rose-900 rounded-2xl p-4 sm:p-5 transition-colors">
               <label id="other-note-label" for="input-note" class="block text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 mb-1.5">ระบุรายละเอียดหมายเหตุ <span class="text-rose-500">*</span></label>
-              <input type="text" id="input-note" oninput="handleCustomNoteChange()" onchange="handleCustomNoteChange()" placeholder="พิมพ์ระบุรายละเอียด..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm sm:text-base text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-800 transition" />
+              <input type="text" id="input-note" oninput="handleCustomNoteChange()" onchange="handleCustomNoteChange()" placeholder="พิมพ์ระบุรายละเอียด..." class="w-full bg-white/80 dark:bg-slate-900/70 border-2 border-rose-200/80 dark:border-rose-800/70 rounded-2xl px-4 py-3 text-sm sm:text-base text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-rose-400 transition" />
             </div>
 
             <!-- วันที่ทำรายการ (อยู่ถัดจากหมายเหตุ) -->
-            <div>
+            <div id="date-box" class="bg-rose-50/60 dark:bg-rose-950/30 border-2 border-rose-200 dark:border-rose-900 rounded-2xl p-4 sm:p-5 transition-colors">
               <label for="input-date" class="block text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 mb-1.5">วันที่ทำรายการ</label>
               <div class="relative">
-                <input type="date" id="input-date" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm sm:text-base text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-800 transition" />
+                <input type="date" id="input-date" required class="w-full bg-white/80 dark:bg-slate-900/70 border-2 border-rose-200/80 dark:border-rose-800/70 rounded-2xl px-4 py-3 text-sm sm:text-base font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-rose-400 transition" />
               </div>
             </div>
           </div>
@@ -1410,8 +1410,14 @@
               grid: { color: gridColor },
               ticks: {
                 color: tickColor,
-                font: { family: 'Prompt', size: 11 },
-                callback: (v) => `฿${formatNumber(v)}`
+                padding: 4,
+                font: { family: 'Prompt', size: 10 },
+                callback: (v) => {
+                  const num = Number(v || 0);
+                  if (num >= 1000000) return `฿${(num / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+                  if (num >= 10000) return `฿${Math.round(num / 1000)}k`;
+                  return `฿${formatNumber(num)}`;
+                }
               }
             }
           }
@@ -1459,56 +1465,80 @@
       document.getElementById('step-note-section').classList.add('hidden');
       document.getElementById('step-submit-section').classList.add('hidden');
       document.getElementById('other-note-box').classList.add('hidden');
+      applyEntryThemeColors('expense');
       clearSelectedImage();
-
-      const expBtn = document.getElementById('btn-type-expense');
-      const incBtn = document.getElementById('btn-type-income');
-      expBtn.className = 'py-4 px-4 rounded-2xl text-base font-bold flex items-center justify-center gap-2.5 bg-[#e51c23]/10 text-[#e51c23] border-2 border-[#e51c23]/40 hover:bg-[#e51c23] hover:text-white transition-all';
-      incBtn.className = 'py-4 px-4 rounded-2xl text-base font-semibold flex items-center justify-center gap-2.5 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 dark:border-slate-600 transition-all';
     }
 
     function selectEntryType(type) {
       currentEntryType = type;
       const expBtn = document.getElementById('btn-type-expense');
       const incBtn = document.getElementById('btn-type-income');
-      const amountBox = document.getElementById('amount-box');
-      const currencyEl = document.getElementById('amount-currency');
       const noteSelect = document.getElementById('select-note-category');
 
       if (type === 'expense') {
         expBtn.className = 'py-4 px-4 rounded-2xl text-base font-bold flex items-center justify-center gap-2.5 bg-[#e51c23] text-white border-2 border-[#e51c23] shadow-md transition-all';
         incBtn.className = 'py-4 px-4 rounded-2xl text-base font-semibold flex items-center justify-center gap-2.5 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 transition-all';
-        amountBox.className = 'bg-rose-50/60 dark:bg-rose-950/30 border-2 border-rose-200 dark:border-rose-900 rounded-2xl p-4 sm:p-5 transition-colors';
-        currencyEl.className = 'text-3xl font-bold text-rose-500';
       } else {
         incBtn.className = 'py-4 px-4 rounded-2xl text-base font-bold flex items-center justify-center gap-2.5 bg-emerald-600 text-white border-2 border-emerald-600 shadow-md transition-all';
         expBtn.className = 'py-4 px-4 rounded-2xl text-base font-semibold flex items-center justify-center gap-2.5 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 transition-all';
-        amountBox.className = 'bg-emerald-50/60 dark:bg-emerald-950/30 border-2 border-emerald-200 dark:border-emerald-900 rounded-2xl p-4 sm:p-5 transition-colors';
-        currencyEl.className = 'text-3xl font-bold text-emerald-500';
       }
 
       const options = type === 'income' ? INCOME_NOTES : EXPENSE_NOTES;
       noteSelect.innerHTML = `<option value="">-- เลือกหมายเหตุ --</option>` +
         options.map((opt) => `<option value="${opt}">${opt}</option>`).join('');
 
-      document.getElementById('step-amount-section').classList.remove('hidden');
+      const amountSec = document.getElementById('step-amount-section');
+      if (amountSec) {
+        amountSec.classList.remove('hidden');
+        amountSec.style.display = 'block';
+      }
       document.getElementById('other-note-box').classList.add('hidden');
       document.getElementById('step-submit-section').classList.add('hidden');
+      applyEntryThemeColors(type);
 
       setTimeout(() => {
         const amtInput = document.getElementById('input-amount');
-        if (amtInput) amtInput.focus();
+        if (amtInput) amtInput.focus({ preventScroll: true });
       }, 80);
     }
 
+    function applyEntryThemeColors(type) {
+      const isInc = type === 'income';
+      const boxClasses = isInc
+        ? 'bg-emerald-50/70 dark:bg-emerald-950/35 border-2 border-emerald-300 dark:border-emerald-800 rounded-2xl p-4 sm:p-5 transition-colors'
+        : 'bg-rose-50/60 dark:bg-rose-950/30 border-2 border-rose-200 dark:border-rose-900 rounded-2xl p-4 sm:p-5 transition-colors';
+      const inputClasses = isInc
+        ? 'w-full bg-white/85 dark:bg-slate-900/75 border-2 border-emerald-300/80 dark:border-emerald-700/80 rounded-2xl px-4 py-3 text-sm sm:text-base font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500 transition'
+        : 'w-full bg-white/80 dark:bg-slate-900/70 border-2 border-rose-200/80 dark:border-rose-800/70 rounded-2xl px-4 py-3 text-sm sm:text-base font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-rose-400 transition';
+
+      const amountBox = document.getElementById('amount-box');
+      const currencyEl = document.getElementById('amount-currency');
+      const noteBox = document.getElementById('note-box');
+      const otherNoteBox = document.getElementById('other-note-box');
+      const dateBox = document.getElementById('date-box');
+      const noteSelect = document.getElementById('select-note-category');
+      const noteInput = document.getElementById('input-note');
+      const dateInput = document.getElementById('input-date');
+
+      if (amountBox) amountBox.className = boxClasses;
+      if (currencyEl) currencyEl.className = isInc ? 'text-3xl font-bold text-emerald-500' : 'text-3xl font-bold text-rose-500';
+      if (noteBox) noteBox.className = boxClasses;
+      if (otherNoteBox) otherNoteBox.className = (otherNoteBox.classList.contains('hidden') ? 'hidden ' : '') + boxClasses;
+      if (dateBox) dateBox.className = boxClasses;
+      if (noteSelect) noteSelect.className = inputClasses;
+      if (noteInput) noteInput.className = inputClasses;
+      if (dateInput) dateInput.className = inputClasses;
+    }
+
     function handleAmountChange() {
-      const val = parseFloat(document.getElementById('input-amount').value);
+      const amountVal = parseFloat(document.getElementById('input-amount').value);
       const noteSec = document.getElementById('step-note-section');
-      if (val && val > 0) {
+      const submitSec = document.getElementById('step-submit-section');
+      if (amountVal > 0) {
         noteSec.classList.remove('hidden');
       } else {
         noteSec.classList.add('hidden');
-        document.getElementById('step-submit-section').classList.add('hidden');
+        submitSec.classList.add('hidden');
       }
     }
 
