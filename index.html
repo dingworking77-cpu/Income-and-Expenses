@@ -76,6 +76,40 @@
     .animate-slide-in-left {
       animation: slideInLeft 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+    /* สวิตช์เลื่อนเปิด/ปิดชุดข้อมูลบนกราฟ */
+    .chart-slide-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 44px;
+      height: 24px;
+      padding: 2px;
+      border-radius: 9999px;
+      background-color: #475569;
+      transition: background-color 0.22s ease, box-shadow 0.22s ease;
+      flex-shrink: 0;
+    }
+    .chart-slide-switch::after {
+      content: '';
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+      transform: translateX(0);
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .chart-slide-switch.is-on.is-income {
+      background: linear-gradient(90deg, #00d4ff 0%, #00e676 100%);
+      box-shadow: 0 0 12px rgba(0, 230, 118, 0.35);
+    }
+    .chart-slide-switch.is-on.is-expense {
+      background: linear-gradient(90deg, #e10600 0%, #c8007a 100%);
+      box-shadow: 0 0 12px rgba(200, 0, 122, 0.35);
+    }
+    .chart-slide-switch.is-on::after {
+      transform: translateX(20px);
+    }
     /* สไตล์ Header ย่อขนาดอัตโนมัติเมื่อเลื่อนหน้าจอลง */
     #main-header {
       transition: padding 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.25s ease;
@@ -351,6 +385,19 @@
           <span id="chart-mode-badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#e51c23]/10 text-[#e51c23] shrink-0">รายปี</span>
         </div>
 
+        <!-- แถบสวิตช์เลื่อนเปิด/ปิดแท่งกราฟ รายรับ และ รายจ่าย -->
+        <div id="chart-series-switches" class="flex flex-wrap items-center gap-2.5 sm:gap-3 mb-2.5 shrink-0">
+          <button type="button" id="switch-chart-income" role="switch" aria-checked="true" onclick="toggleChartSeries('income')" class="flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 transition cursor-pointer select-none">
+            <span id="track-chart-income" class="chart-slide-switch is-on is-income"></span>
+            <span>รายรับ</span>
+          </button>
+
+          <button type="button" id="switch-chart-expense" role="switch" aria-checked="true" onclick="toggleChartSeries('expense')" class="flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 transition cursor-pointer select-none">
+            <span id="track-chart-expense" class="chart-slide-switch is-on is-expense"></span>
+            <span>รายจ่าย</span>
+          </button>
+        </div>
+
         <div class="relative w-full h-[250px] sm:h-auto sm:flex-1 sm:min-h-[300px] overflow-hidden">
           <canvas id="finance-chart-canvas"></canvas>
         </div>
@@ -605,6 +652,7 @@
     let currentEntryType = null; // ยังไม่เลือกจนกว่าจะกดรับหรือจ่าย
     let compressedImageData = null; // เก็บ { base64, fileName, mimeType }
     let financeChartInstance = null; // อินสแตนซ์กราฟ Chart.js
+    let chartSeriesState = { income: true, expense: true }; // สถานะสวิตช์เลื่อนเปิด/ปิดบนกราฟ
     let editingTransactionId = null; // เก็บ id รายการที่กำลังแก้ไข (null = สร้างใหม่)
     let editingOriginalTransaction = null; // เก็บข้อมูลรายการเดิมก่อนแก้ไขเพื่อลบแทนที่
     let actionTargetTransaction = null; // เก็บรายการที่ถูกกดค้าง
@@ -1357,6 +1405,42 @@
       renderChartView();
     }
 
+    // สลับสถานะสวิตช์เลื่อนเปิด/ปิดชุดข้อมูลรายรับหรือรายจ่ายบนกราฟ
+    function toggleChartSeries(seriesKey) {
+      if (seriesKey !== 'income' && seriesKey !== 'expense') return;
+      chartSeriesState[seriesKey] = !chartSeriesState[seriesKey];
+      syncChartSwitchVisuals();
+
+      if (financeChartInstance) {
+        const datasetIndex = seriesKey === 'income' ? 0 : 1;
+        financeChartInstance.setDatasetVisibility(datasetIndex, chartSeriesState[seriesKey]);
+        financeChartInstance.update();
+      } else {
+        renderChartView();
+      }
+    }
+
+    // ซิงก์หน้าตาสวิตช์เลื่อนให้ตรงกับสถานะเปิด/ปิดปัจจุบัน
+    function syncChartSwitchVisuals() {
+      const configs = [
+        { key: 'income', btnId: 'switch-chart-income', trackId: 'track-chart-income', activeCls: 'is-on is-income' },
+        { key: 'expense', btnId: 'switch-chart-expense', trackId: 'track-chart-expense', activeCls: 'is-on is-expense' }
+      ];
+
+      configs.forEach(({ key, btnId, trackId, activeCls }) => {
+        const isOn = !!chartSeriesState[key];
+        const btn = document.getElementById(btnId);
+        const track = document.getElementById(trackId);
+        if (btn) {
+          btn.setAttribute('aria-checked', String(isOn));
+          btn.classList.toggle('opacity-65', !isOn);
+        }
+        if (track) {
+          track.className = isOn ? `chart-slide-switch ${activeCls}` : 'chart-slide-switch';
+        }
+      });
+    }
+
     function toggleBreakdownCategoryDates(encodedCategory) {
       const categoryName = decodeURIComponent(encodedCategory);
       expandedBreakdownCategory = (expandedBreakdownCategory === categoryName) ? null : categoryName;
@@ -1531,9 +1615,124 @@
         financeChartInstance.destroy();
       }
 
-      const tickColor = isDarkMode ? '#94a3b8' : '#64748b';
-      const gridColor = isDarkMode ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.18)';
+      const tickColor = isDarkMode ? '#cbd5e1' : '#64748b';
+      const gridColor = isDarkMode ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.2)';
       const isCompactScreen = typeof window !== 'undefined' && window.innerWidth < 640;
+      const chartArea = canvas.getBoundingClientRect();
+      const chartHeight = Math.max(chartArea.height || 260, 120);
+
+      // สีไล่เฉดสำหรับแท่งกราฟรายรับ (ฟ้าสด -> เขียวมรกต -> เขียวสด -> เหลืองทอง)
+      const incomeGradient = canvas.getContext('2d').createLinearGradient(0, chartHeight, 0, 0);
+      incomeGradient.addColorStop(0, '#00e5ff');
+      incomeGradient.addColorStop(0.4, '#00e676');
+      incomeGradient.addColorStop(0.78, '#00c853');
+      incomeGradient.addColorStop(1, '#f5b727');
+
+      // สีไล่เฉดสำหรับแท่งกราฟรายจ่าย (แดงสด -> บานเย็น -> ม่วง)
+      const expenseGradient = canvas.getContext('2d').createLinearGradient(0, 0, 0, chartHeight);
+      expenseGradient.addColorStop(0, '#e10600');
+      expenseGradient.addColorStop(0.38, '#c8007a');
+      expenseGradient.addColorStop(0.75, '#8a3ffc');
+      expenseGradient.addColorStop(1, '#5a189a');
+
+      // ปลั๊กอินวาดแท่งกราฟ 3 มิติแบบเรืองแสงและเงาสะท้อนบนพื้นคล้ายตัวอย่าง
+      const neon3DBarPlugin = {
+        id: 'neon3DBarPlugin',
+        afterDatasetsDraw(chart) {
+          const { ctx, chartArea: area } = chart;
+          if (!area) return;
+
+          const incomeTone = {
+            main: '#00d4b6',
+            side: '#007791',
+            top: '#72efdd',
+            glow: 'rgba(0, 212, 182, 0.45)'
+          };
+
+          const expenseTone = {
+            main: '#c8007a',
+            side: '#6a005f',
+            top: '#ff4d8d',
+            glow: 'rgba(200, 0, 122, 0.45)'
+          };
+
+          const depthX = isCompactScreen ? 5 : 8;
+          const depthY = isCompactScreen ? 4 : 6;
+          const baseLineY = area.bottom;
+
+          chart.data.datasets.forEach((dataset, datasetIndex) => {
+            const meta = chart.getDatasetMeta(datasetIndex);
+            if (!meta || meta.hidden) return;
+
+            meta.data.forEach((barElement, index) => {
+              const value = Number(dataset.data[index] || 0);
+              if (value <= 0) return;
+
+              const props = barElement.getProps(['x', 'y', 'width', 'base'], true);
+              const barWidth = Math.max(8, props.width);
+              const left = props.x - barWidth / 2;
+              const top = Math.min(props.y, baseLineY - 2);
+              const height = Math.max(2, baseLineY - top);
+
+              // เลือกโทนสี 3D ตามชุดข้อมูล: datasetIndex 0 = รายรับ (เขียวฟ้า), datasetIndex 1 = รายจ่าย (แดงม่วง)
+              const tone = datasetIndex === 0 ? incomeTone : expenseTone;
+
+              ctx.save();
+
+              // 1. เงาสะท้อนเบลอจางๆ ด้านล่างใต้เส้นฐาน
+              const reflHeight = Math.min(height * 0.45, 36);
+              const reflGrad = ctx.createLinearGradient(0, baseLineY, 0, baseLineY + reflHeight);
+              reflGrad.addColorStop(0, tone.glow);
+              reflGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+              ctx.fillStyle = reflGrad;
+              ctx.fillRect(left, baseLineY + 1, barWidth + depthX * 0.6, reflHeight);
+
+              // 2. แสงฟุ้งรอบแท่ง (Neon Glow)
+              ctx.shadowColor = tone.glow;
+              ctx.shadowBlur = isCompactScreen ? 8 : 14;
+              ctx.shadowOffsetX = 0;
+              ctx.shadowOffsetY = 0;
+
+              // 3. หน้าตัดด้านข้าง 3 มิติ (Right Side Face)
+              ctx.fillStyle = tone.side;
+              ctx.beginPath();
+              ctx.moveTo(left + barWidth, top);
+              ctx.lineTo(left + barWidth + depthX, top - depthY);
+              ctx.lineTo(left + barWidth + depthX, baseLineY - depthY);
+              ctx.lineTo(left + barWidth, baseLineY);
+              ctx.closePath();
+              ctx.fill();
+
+              // 4. หน้าตัดด้านบน 3 มิติ (Top Face)
+              ctx.fillStyle = tone.top;
+              ctx.beginPath();
+              ctx.moveTo(left, top);
+              ctx.lineTo(left + depthX, top - depthY);
+              ctx.lineTo(left + barWidth + depthX, top - depthY);
+              ctx.lineTo(left + barWidth, top);
+              ctx.closePath();
+              ctx.fill();
+
+              // 5. ด้านหน้าแท่งแบบไล่เฉดกระจกเรืองแสง (Front Gradient Face)
+              ctx.shadowBlur = 0;
+              const frontGrad = ctx.createLinearGradient(0, top, 0, baseLineY);
+              if (datasetIndex === 0) {
+                frontGrad.addColorStop(0, '#00e676');
+                frontGrad.addColorStop(0.5, '#00d4ff');
+                frontGrad.addColorStop(1, '#0096c7');
+              } else {
+                frontGrad.addColorStop(0, '#e10600');
+                frontGrad.addColorStop(0.45, '#c8007a');
+                frontGrad.addColorStop(1, '#7b2cbf');
+              }
+              ctx.fillStyle = frontGrad;
+              ctx.fillRect(left, top, barWidth, height);
+
+              ctx.restore();
+            });
+          });
+        }
+      };
 
       financeChartInstance = new Chart(canvas.getContext('2d'), {
         type: 'bar',
@@ -1543,39 +1742,36 @@
             {
               label: 'รายรับ',
               data: incomeData,
-              backgroundColor: '#10b981',
+              hidden: !chartSeriesState.income,
+              backgroundColor: incomeGradient,
               borderRadius: 10,
               maxBarThickness: 96
             },
             {
               label: 'รายจ่าย',
               data: expenseData,
-              backgroundColor: '#e51c23',
+              hidden: !chartSeriesState.expense,
+              backgroundColor: expenseGradient,
               borderRadius: 10,
-              maxBarThickness: 96
+              maxBarThickness: 72
             }
           ]
         },
+        plugins: [neon3DBarPlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
           layout: {
             padding: {
               left: 4,
-              right: 8,
-              top: 6,
-              bottom: 0
+              right: 12,
+              top: 12,
+              bottom: 12
             }
           },
           plugins: {
             legend: {
-              position: 'top',
-              labels: {
-                usePointStyle: true,
-                pointStyle: 'circle',
-                color: tickColor,
-                font: { family: 'Prompt', size: isCompactScreen ? 10 : 11 }
-              }
+              display: false
             },
             tooltip: {
               callbacks: {
@@ -1621,6 +1817,8 @@
           }
         }
       });
+
+      syncChartSwitchVisuals();
     }
 
     function openEntryModal() {
