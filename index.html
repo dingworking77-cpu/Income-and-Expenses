@@ -20,7 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <script>
-    document.documentElement.classList.remove('dark');
+    document.documentElement.classList.add('dark');
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -143,7 +143,7 @@
     </div>
 
     <!-- ==================== HEADER & DASHBOARD ==================== -->
-    <header class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white pt-6 pb-8 px-5 rounded-b-[2rem] shadow-lg relative z-10 shrink-0">
+    <header style="background: linear-gradient(35deg, #ff0826 0%, #c81b56 42%, #7d2984 74%, #3c3496 100%);" class="text-white pt-6 pb-8 px-5 rounded-b-[2rem] shadow-lg relative z-10 shrink-0">
       <!-- แถบบนสุด: ปุ่ม Sidebar + ชื่อแอป + ตัวกรองช่วงเวลา + ปุ่มรีเฟรช -->
       <div class="flex items-center justify-between mb-5">
         <div class="flex items-center gap-2.5">
@@ -165,9 +165,9 @@
 
       <!-- ยอดคงเหลือสุทธิ -->
       <div id="net-balance-box" class="text-center mb-5">
-        <p class="text-xs text-slate-400 font-light mb-1">ยอดคงเหลือสุทธิ</p>
+        <p class="text-xs text-white/85 font-light mb-1">ยอดคงเหลือสุทธิ</p>
         <div class="flex items-baseline justify-center gap-1.5">
-          <span class="text-lg font-normal text-slate-400">฿</span>
+          <span class="text-lg font-normal text-white/85">฿</span>
           <h2 id="total-balance" class="text-3xl sm:text-4xl font-bold tracking-tight text-white">0</h2>
         </div>
       </div>
@@ -175,24 +175,24 @@
       <!-- การ์ดย่อย รายรับ vs รายจ่าย -->
       <div class="grid grid-cols-2 gap-3">
         <!-- ปุ่มกรองรายรับ -->
-        <button type="button" id="card-filter-income" onclick="toggleCardFilter('income')" class="text-left bg-white/10 hover:bg-white/15 active:scale-[0.98] backdrop-blur-md border border-white/10 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer">
-          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+        <button type="button" id="card-filter-income" onclick="toggleCardFilter('income')" class="text-left bg-slate-950/35 hover:bg-slate-950/45 active:scale-[0.98] backdrop-blur-md border border-white/15 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/25 text-emerald-300 flex items-center justify-center shrink-0">
             <i class="fa-solid fa-arrow-trend-up text-sm"></i>
           </div>
           <div class="min-w-0">
-            <p class="text-xs font-medium text-slate-200">รายรับ</p>
-            <p id="total-income" class="text-sm sm:text-base font-semibold text-emerald-400 truncate">+0</p>
+            <p class="text-xs font-medium text-white">รายรับ</p>
+            <p id="total-income" class="text-sm sm:text-base font-semibold text-emerald-300 truncate">+0</p>
           </div>
         </button>
 
         <!-- ปุ่มกรองรายจ่าย -->
-        <button type="button" id="card-filter-expense" onclick="toggleCardFilter('expense')" class="text-left bg-white/10 hover:bg-white/15 active:scale-[0.98] backdrop-blur-md border border-white/10 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer">
-          <div class="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+        <button type="button" id="card-filter-expense" onclick="toggleCardFilter('expense')" class="text-left bg-slate-950/35 hover:bg-slate-950/45 active:scale-[0.98] backdrop-blur-md border border-white/15 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer">
+          <div class="w-9 h-9 rounded-xl bg-rose-500/25 text-rose-200 flex items-center justify-center shrink-0">
             <i class="fa-solid fa-arrow-trend-down text-sm"></i>
           </div>
           <div class="min-w-0">
-            <p class="text-xs font-medium text-slate-200">รายจ่าย</p>
-            <p id="total-expense" class="text-sm sm:text-base font-semibold text-rose-400 truncate">-0</p>
+            <p class="text-xs font-medium text-white">รายจ่าย</p>
+            <p id="total-expense" class="text-sm sm:text-base font-semibold text-rose-200 truncate">-0</p>
           </div>
         </button>
       </div>
@@ -512,7 +512,7 @@
 
     // ตัวแปรเก็บสถานะของแอป
     let allTransactions = [];
-    let isDarkMode = false; // เปิดแสดงผลครั้งแรกเป็นโหมดสว่างเสมอ
+    let isDarkMode = true; // เปิดแสดงผลครั้งแรกเป็นโหมดมืดเสมอ
     let currentViewMode = 'day'; // เริ่มต้นที่ 'day' แสดงหน้าแบบในรูป
     let currentTypeFilter = 'ALL'; // 'ALL' | 'income' | 'expense'
     let monthBreakdownType = null; // null | 'income' | 'expense' สำหรับหน้าเดือน
@@ -546,8 +546,8 @@
 
     // เริ่มต้นการทำงานเมื่อโหลดหน้าเว็บเสร็จ
     window.addEventListener('DOMContentLoaded', () => {
-      document.documentElement.classList.remove('dark');
-      applyTheme(false); // เปิดแสดงผลครั้งแรกเป็นโหมดสว่างเสมอ
+      document.documentElement.classList.add('dark');
+      applyTheme(true); // เปิดแสดงผลครั้งแรกเป็นโหมดมืดเสมอ
       selectViewMode('day');
       setDefaultDate();
       fetchTransactions(false);
@@ -839,12 +839,12 @@
           : null;
 
       incCard.className = activeKey === 'income'
-        ? 'text-left bg-emerald-500/20 backdrop-blur-md border-2 border-emerald-400 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer'
-        : 'text-left bg-white/10 hover:bg-white/15 active:scale-[0.98] backdrop-blur-md border border-white/10 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer';
+        ? 'text-left bg-slate-950/50 backdrop-blur-md border-2 border-emerald-400 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer'
+        : 'text-left bg-slate-950/35 hover:bg-slate-950/45 active:scale-[0.98] backdrop-blur-md border border-white/15 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer';
 
       expCard.className = activeKey === 'expense'
-        ? 'text-left bg-rose-500/20 backdrop-blur-md border-2 border-rose-400 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer'
-        : 'text-left bg-white/10 hover:bg-white/15 active:scale-[0.98] backdrop-blur-md border border-white/10 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer';
+        ? 'text-left bg-slate-950/50 backdrop-blur-md border-2 border-rose-300 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer'
+        : 'text-left bg-slate-950/35 hover:bg-slate-950/45 active:scale-[0.98] backdrop-blur-md border border-white/15 rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer';
     }
 
     // แสดงผลตามโหมดมุมมองปัจจุบัน (วัน / เดือน / ปี)
