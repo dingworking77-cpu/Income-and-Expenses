@@ -378,6 +378,8 @@
         </div>
 
         <div class="flex items-center gap-2">
+          <!-- แสดงยอดที่ใช้ได้แต่ละวันข้างปุ่มรีเฟรช -->
+          <span id="daily-budget-badge" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-xl border whitespace-nowrap"></span>
           <!-- ปุ่มรีเฟรช -->
           <button id="refresh-btn" onclick="fetchTransactions(true)" title="รีเฟรชข้อมูล" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 flex items-center justify-center text-white transition">
             <svg id="refresh-icon" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1244,8 +1246,27 @@
             ? 'รายจ่าย'
             : 'รายการ';
       }
+
+      // คำนวณยอดที่ใช้ได้แต่ละวัน = ยอดคงเหลือสุทธิ ÷ จำนวนวันที่เหลือของเดือน (นับรวมวันนี้)
+      const now = new Date();
+      const totalDaysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const remainingDays = Math.max(1, totalDaysInMonth - now.getDate() + 1);
+      const dailyBudget = monthBalance / remainingDays;
+
+      const dailyBudgetBadge = document.getElementById('daily-budget-badge');
+      if (dailyBudgetBadge) {
+        const budgetColor = dailyBudget >= 0
+          ? 'text-emerald-100 bg-emerald-500/30 border-emerald-300/40'
+          : 'text-rose-100 bg-rose-500/30 border-rose-300/40';
+        dailyBudgetBadge.className = `text-[11px] font-semibold px-2.5 py-1 rounded-xl border whitespace-nowrap backdrop-blur-sm ${budgetColor}`;
+        dailyBudgetBadge.textContent = `ใช้ได้วันละ ฿${formatNumber(dailyBudget)} (${remainingDays} วัน)`;
+      }
+
       const itemCountEl = document.getElementById('item-count');
-      if (itemCountEl) itemCountEl.textContent = '';
+      if (itemCountEl) {
+        itemCountEl.className = 'text-xs text-slate-400 dark:text-slate-500';
+        itemCountEl.textContent = `(${filtered.length} รายการ)`;
+      }
 
       const listEl = document.getElementById('transaction-list');
       const emptyEl = document.getElementById('empty-state');
