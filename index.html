@@ -314,6 +314,12 @@
             </button>
           </div>
 
+          <!-- แสดงยอดที่ใช้ได้แต่ละวันใน Sidebar ด้านล่างปุ่มเปลี่ยนโหมดมืด/สว่าง -->
+          <div id="daily-budget-sidebar-box" class="hidden mb-5 px-3.5 py-2.5 rounded-2xl border transition-colors">
+            <p class="text-[11px] font-medium opacity-80">เหลือ <span id="daily-budget-days">0</span> วัน</p>
+            <p id="daily-budget-amount" class="text-base font-bold mt-0.5">฿0 / วัน</p>
+          </div>
+
           <!-- ปุ่มเลือกโหมดการแสดงผล: วัน / เดือน / ปี -->
           <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wider mb-2.5 px-1">เลือกรูปแบบการแสดงผล</p>
           <div class="space-y-1.5 mb-5">
@@ -378,8 +384,6 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <!-- แสดงยอดที่ใช้ได้แต่ละวันข้างปุ่มรีเฟรช -->
-          <span id="daily-budget-badge" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-xl border whitespace-nowrap"></span>
           <!-- ปุ่มรีเฟรช -->
           <button id="refresh-btn" onclick="fetchTransactions(true)" title="รีเฟรชข้อมูล" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 flex items-center justify-center text-white transition">
             <svg id="refresh-icon" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -441,7 +445,6 @@
       <div class="flex items-center justify-between gap-2 mb-3.5">
         <div class="flex items-center gap-2">
           <span id="active-filter-badge" class="text-xs font-medium text-slate-500 dark:text-slate-400">รายการทั้งหมด</span>
-          <span id="item-count" class="text-xs text-slate-400 dark:text-slate-500">(0 รายการ)</span>
         </div>
         <select id="day-view-select" onchange="handleDayViewChange()" class="bg-[#e51c23]/10 text-[#e51c23] border border-[#e51c23]/20 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-semibold focus:outline-none focus:border-[#e51c23] transition cursor-pointer">
           <option value="ALL">ทุกวัน</option>
@@ -1183,8 +1186,7 @@
 
       selectEl.innerHTML = `<option value="ALL">ทุกวัน</option>` +
         activeDaysInCurrentMonth.map((ymd) => {
-          const cnt = countByDate[ymd] || 0;
-          return `<option value="${ymd}">${formatThaiDate(ymd)} (${cnt} รายการ)</option>`;
+          return `<option value="${ymd}">${formatThaiDate(ymd)}</option>`;
         }).join('');
 
       if (prevVal === 'ALL' || activeDaysInCurrentMonth.includes(prevVal)) {
@@ -1253,19 +1255,16 @@
       const remainingDays = Math.max(1, totalDaysInMonth - now.getDate() + 1);
       const dailyBudget = monthBalance / remainingDays;
 
-      const dailyBudgetBadge = document.getElementById('daily-budget-badge');
-      if (dailyBudgetBadge) {
+      const dailyBudgetBox = document.getElementById('daily-budget-sidebar-box');
+      const dailyBudgetDays = document.getElementById('daily-budget-days');
+      const dailyBudgetAmount = document.getElementById('daily-budget-amount');
+      if (dailyBudgetBox && dailyBudgetDays && dailyBudgetAmount) {
         const budgetColor = dailyBudget >= 0
-          ? 'text-emerald-100 bg-emerald-500/30 border-emerald-300/40'
-          : 'text-rose-100 bg-rose-500/30 border-rose-300/40';
-        dailyBudgetBadge.className = `text-[11px] font-semibold px-2.5 py-1 rounded-xl border whitespace-nowrap backdrop-blur-sm ${budgetColor}`;
-        dailyBudgetBadge.textContent = `ใช้ได้วันละ ฿${formatNumber(dailyBudget)} (${remainingDays} วัน)`;
-      }
-
-      const itemCountEl = document.getElementById('item-count');
-      if (itemCountEl) {
-        itemCountEl.className = 'text-xs text-slate-400 dark:text-slate-500';
-        itemCountEl.textContent = `(${filtered.length} รายการ)`;
+          ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+          : 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300';
+        dailyBudgetBox.className = `mb-5 px-3.5 py-2.5 rounded-2xl border transition-colors ${budgetColor}`;
+        dailyBudgetDays.textContent = remainingDays;
+        dailyBudgetAmount.textContent = `฿${Math.floor(dailyBudget).toLocaleString('th-TH')} / วัน`;
       }
 
       const listEl = document.getElementById('transaction-list');
